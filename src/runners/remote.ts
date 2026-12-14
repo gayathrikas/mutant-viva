@@ -10,7 +10,7 @@ const memory = new Map<string, RunResult>();
 
 async function cacheKey(text: string) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return 'mv:' + btoa(String.fromCharCode(...new Uint8Array(hash)));
+  return 'mv2:' + btoa(String.fromCharCode(...new Uint8Array(hash)));
 }
 
 export const remoteExec: Exec = async (lang, source, stdin, fresh = false) => {
@@ -32,10 +32,12 @@ export const remoteExec: Exec = async (lang, source, stdin, fresh = false) => {
       });
       if (!res.ok) throw new Error(String(res.status));
       data = await res.json();
+      // Wandbox is overloaded, not a fault in the program: retry, and never cache it
+      if (/OCI runtime|Resource temporarily unavailable/.test(JSON.stringify(data))) throw new Error('busy');
       break;
     } catch {
-      if (attempt === 1) throw new Error('The code runner is not answering. Try again, or use a JavaScript sample.');
-      await new Promise((r) => setTimeout(r, 1500));
+      if (attempt === 4) throw new Error('The online compiler is busy. Wait a minute and try again, or use JavaScript.');
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
     }
   }
   const result = readReply(data);
