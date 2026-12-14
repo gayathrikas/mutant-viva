@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/wandbox/:path*", "destination": "https://wandbox.org/:path*" }]
+}
